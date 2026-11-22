@@ -387,8 +387,6 @@
 
       </div>
 
-      </div>
-
       <!-- ==================== VIEW 1: AI CHAT (ChatGPT / Gemini Style) ==================== -->
       <div x-show="activeView === 'chat'" class="flex-1 flex flex-col h-full overflow-hidden bg-slate-950 relative">
         
@@ -513,14 +511,14 @@
                         <i class="fa-solid fa-stopwatch text-slate-500 text-[9px]"></i>
                         <span x-text="msg.duration + 's'"></span>
                       </span>
-                      <span x-show="msg.model" class="badge badge-xs bg-slate-900 border border-cyan-500/30 font-mono text-[9px] text-cyan-300 gap-1" :title="t('model') + ' ' + msg.model + (msg.effort ? ' (' + t('thinking') + ': ' + msg.effort + ')' : '')">
+                      <span x-show="msg.model" class="badge badge-xs bg-slate-900 border border-cyan-500/30 font-mono text-[9px] text-cyan-300 gap-1" :title="t('model') + ' ' + (msg.model || '') + (msg.effort ? ' (' + t('thinking') + ': ' + msg.effort + ')' : '')">
                         <i class="fa-solid fa-microchip text-[8px] text-cyan-400"></i>
-                        <span x-text="msg.model.replace('gemini-', '').replace('claude-', '')"></span>
+                        <span x-text="msg.model ? msg.model.replace('gemini-', '').replace('claude-', '') : ''"></span>
                       </span>
                       <span x-show="msg.usage && msg.usage.total_tokens" class="badge badge-xs bg-emerald-950/70 border border-emerald-500/30 font-mono text-[9px] text-emerald-300 gap-1 tooltip tooltip-bottom cursor-help"
-                            :data-tip="`${t('totalTokens')}: ${(msg.usage.total_tokens || 0).toLocaleString()} | ${t('inputTokens')}: ${(msg.usage.input_tokens || 0).toLocaleString()} | ${t('outputTokens')}: ${(msg.usage.output_tokens || 0).toLocaleString()} | ${t('thinkingTokens')}: ${(msg.usage.thinking_tokens || 0).toLocaleString()}`">
+                            :data-tip="msg.usage ? `${t('totalTokens')}: ${(msg.usage.total_tokens || 0).toLocaleString()} | ${t('inputTokens')}: ${(msg.usage.input_tokens || 0).toLocaleString()} | ${t('outputTokens')}: ${(msg.usage.output_tokens || 0).toLocaleString()} | ${t('thinkingTokens')}: ${(msg.usage.thinking_tokens || 0).toLocaleString()}` : ''">
                         <i class="fa-solid fa-coins text-[8px] text-emerald-400"></i>
-                        <span x-text="(msg.usage.total_tokens || 0).toLocaleString() + ' tok'"></span>
+                        <span x-text="msg.usage?.total_tokens ? (msg.usage.total_tokens.toLocaleString() + ' tok') : ''"></span>
                       </span>
                     </div>
                     <div class="flex items-center gap-2">
@@ -552,25 +550,25 @@
                       <span class="flex items-center gap-1 text-emerald-400 font-semibold">
                         <i class="fa-solid fa-coins text-[9px]"></i>
                         <span x-text="t('totalTokens') + ':'"></span>
-                        <span class="text-emerald-300 font-bold" x-text="(msg.usage.total_tokens || 0).toLocaleString()"></span>
+                        <span class="text-emerald-300 font-bold" x-text="msg.usage?.total_tokens ? msg.usage.total_tokens.toLocaleString() : '0'"></span>
                       </span>
-                      <span x-show="msg.usage.input_tokens" class="flex items-center gap-1 text-slate-400">
+                      <span x-show="msg.usage?.input_tokens" class="flex items-center gap-1 text-slate-400">
                         <span class="text-slate-500" x-text="t('inputTokens') + ':'"></span>
-                        <span class="text-slate-300" x-text="(msg.usage.input_tokens || 0).toLocaleString()"></span>
+                        <span class="text-slate-300" x-text="msg.usage?.input_tokens ? msg.usage.input_tokens.toLocaleString() : '0'"></span>
                       </span>
-                      <span x-show="msg.usage.output_tokens" class="flex items-center gap-1 text-slate-400">
+                      <span x-show="msg.usage?.output_tokens" class="flex items-center gap-1 text-slate-400">
                         <span class="text-slate-500" x-text="t('outputTokens') + ':'"></span>
-                        <span class="text-slate-300" x-text="(msg.usage.output_tokens || 0).toLocaleString()"></span>
+                        <span class="text-slate-300" x-text="msg.usage?.output_tokens ? msg.usage.output_tokens.toLocaleString() : '0'"></span>
                       </span>
-                      <span x-show="msg.usage.thinking_tokens" class="flex items-center gap-1 text-amber-400">
+                      <span x-show="msg.usage?.thinking_tokens" class="flex items-center gap-1 text-amber-400">
                         <i class="fa-solid fa-brain text-[8px]"></i>
                         <span class="text-amber-500" x-text="t('thinkingTokens') + ':'"></span>
-                        <span class="text-amber-300 font-bold" x-text="(msg.usage.thinking_tokens || 0).toLocaleString()"></span>
+                        <span class="text-amber-300 font-bold" x-text="msg.usage?.thinking_tokens ? msg.usage.thinking_tokens.toLocaleString() : '0'"></span>
                       </span>
-                      <span x-show="msg.usage.cache_read_tokens" class="flex items-center gap-1 text-cyan-400">
+                      <span x-show="msg.usage?.cache_read_tokens" class="flex items-center gap-1 text-cyan-400">
                         <i class="fa-solid fa-database text-[8px]"></i>
                         <span class="text-cyan-500" x-text="t('cacheTokens') + ':'"></span>
-                        <span class="text-cyan-300" x-text="(msg.usage.cache_read_tokens || 0).toLocaleString()"></span>
+                        <span class="text-cyan-300" x-text="msg.usage?.cache_read_tokens ? msg.usage.cache_read_tokens.toLocaleString() : '0'"></span>
                       </span>
                     </div>
                     <div x-show="msg.model" class="flex items-center gap-1.5 text-slate-500 text-[9px]">
@@ -868,80 +866,75 @@
             </button>
           </div>
 
-          <!-- Row 2: Signals & Fluid Slash Commands (Responsive Wrap - 3-4 per line on mobile) -->
-          <div class="flex flex-wrap items-center gap-1.5" dir="ltr">
-            <!-- System Signals -->
-            <div class="flex items-center gap-1 shrink-0">
-              <button @click="sendKey('\x03')" class="btn btn-xs btn-error bg-rose-950 text-rose-300 border-rose-800/40 font-mono gap-1" :title="t('termStopProcess')">
-                <i class="fa-solid fa-hand text-[10px]"></i>
-                <span>Ctrl+C</span>
-              </button>
+          <!-- Row 2: System Signals & Confirmations -->
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 term-scrollbar shrink-0" dir="ltr">
+            <button @click="sendKey('\x03')" class="btn btn-xs btn-error bg-rose-950 text-rose-300 border-rose-800/40 font-mono gap-1" :title="t('termStopProcess')">
+              <i class="fa-solid fa-hand text-[10px]"></i>
+              <span>Ctrl+C</span>
+            </button>
+            <button @click="sendKey('\x04')" class="btn btn-xs btn-neutral bg-slate-800 text-slate-300 border-slate-700 font-mono">Ctrl+D</button>
+            <button @click="sendKey('\x0c')" class="btn btn-xs btn-neutral bg-slate-800 text-slate-300 border-slate-700 font-mono gap-1" title="Clear (Ctrl+L)">
+              <i class="fa-solid fa-eraser text-[10px]"></i>
+              <span>Ctrl+L</span>
+            </button>
+            <button @click="sendKey('\x1a')" class="btn btn-xs btn-neutral bg-slate-800 text-slate-300 border-slate-700 font-mono">Ctrl+Z</button>
 
-              <button @click="sendKey('\x04')" class="btn btn-xs btn-neutral bg-slate-800 text-slate-300 border-slate-700 font-mono">Ctrl+D</button>
-              <button @click="sendKey('\x0c')" class="btn btn-xs btn-neutral bg-slate-800 text-slate-300 border-slate-700 font-mono gap-1" title="Clear (Ctrl+L)">
-                <i class="fa-solid fa-eraser text-[10px]"></i>
-                <span>Ctrl+L</span>
-              </button>
-              <button @click="sendKey('\x1a')" class="btn btn-xs btn-neutral bg-slate-800 text-slate-300 border-slate-700 font-mono">Ctrl+Z</button>
-            </div>
+            <div class="divider divider-horizontal mx-0.5 my-0"></div>
 
-            <!-- Quick Confirmations -->
-            <div class="flex items-center gap-1 shrink-0">
-              <button @click="sendCommand('yes')" class="btn btn-xs btn-success bg-emerald-950 text-emerald-300 border-emerald-800/40 gap-1 font-mono">
-                <i class="fa-solid fa-check text-[10px]"></i>
-                <span>yes</span>
-              </button>
-              <button @click="sendCommand('no')" class="btn btn-xs btn-error bg-rose-950 text-rose-300 border-rose-800/40 gap-1 font-mono">
-                <i class="fa-solid fa-xmark text-[10px]"></i>
-                <span>no</span>
-              </button>
-            </div>
-
-            <!-- Slash Commands (Fluidly wrapped so they don't stretch into an endless hidden line) -->
-            <div class="flex flex-wrap items-center gap-1.5 grow">
-              <button @click="sendCommand('/plan')" class="btn btn-xs btn-ghost bg-indigo-950/80 text-indigo-300 border border-indigo-800/40 gap-1 font-mono hover:bg-indigo-900">
-                <i class="fa-solid fa-list-check text-[10px]"></i>
-                <span>/plan</span>
-              </button>
-
-              <button @click="sendCommand('/goal')" class="btn btn-xs btn-ghost bg-amber-950/80 text-amber-300 border border-amber-800/40 gap-1 font-mono hover:bg-amber-900">
-                <i class="fa-solid fa-bolt text-[10px]"></i>
-                <span>/goal</span>
-              </button>
-
-              <button @click="sendCommand('/browser')" class="btn btn-xs btn-ghost bg-cyan-950/80 text-cyan-300 border border-cyan-800/40 gap-1 font-mono hover:bg-cyan-900">
-                <i class="fa-solid fa-globe text-[10px]"></i>
-                <span>/browser</span>
-              </button>
-
-              <button @click="sendCommand('/boost')" class="btn btn-xs btn-ghost bg-purple-950/80 text-purple-300 border border-purple-800/40 gap-1 font-mono hover:bg-purple-900">
-                <i class="fa-solid fa-rocket text-[10px]"></i>
-                <span>/boost</span>
-              </button>
-
-              <button @click="sendCommand('/grill-me')" class="btn btn-xs btn-ghost bg-fuchsia-950/80 text-fuchsia-300 border border-fuchsia-800/40 gap-1 font-mono hover:bg-fuchsia-900">
-                <i class="fa-solid fa-comments text-[10px]"></i>
-                <span>/grill-me</span>
-              </button>
-
-              <button @click="sendCommand('/teamwork')" class="btn btn-xs btn-ghost bg-teal-950/80 text-teal-300 border border-teal-800/40 gap-1 font-mono hover:bg-teal-900">
-                <i class="fa-solid fa-users-gear text-[10px]"></i>
-                <span>/teamwork</span>
-              </button>
-
-              <button @click="sendCommand('/learn')" class="btn btn-xs btn-ghost bg-pink-950/80 text-pink-300 border border-pink-800/40 gap-1 font-mono hover:bg-pink-900">
-                <i class="fa-solid fa-brain text-[10px]"></i>
-                <span>/learn</span>
-              </button>
-
-              <button @click="sendCommand('/schedule')" class="btn btn-xs btn-ghost bg-blue-950/80 text-blue-300 border border-blue-800/40 gap-1 font-mono hover:bg-blue-900">
-                <i class="fa-solid fa-clock text-[10px]"></i>
-                <span>/schedule</span>
-              </button>
-            </div>
+            <button @click="sendCommand('yes')" class="btn btn-xs btn-success bg-emerald-950 text-emerald-300 border-emerald-800/40 gap-1 font-mono">
+              <i class="fa-solid fa-check text-[10px]"></i>
+              <span>yes</span>
+            </button>
+            <button @click="sendCommand('no')" class="btn btn-xs btn-error bg-rose-950 text-rose-300 border-rose-800/40 gap-1 font-mono">
+              <i class="fa-solid fa-xmark text-[10px]"></i>
+              <span>no</span>
+            </button>
           </div>
 
-          <!-- Row 3: Custom Actions & Add Button (Fluid Responsive Wrap) -->
+          <!-- Row 3: Slash Commands (Fluid Responsive Grid: 3 per row on mobile, 4 on tablet, flex on desktop) -->
+          <div class="grid grid-cols-3 sm:grid-cols-4 md:flex md:flex-wrap items-center gap-1.5 w-full" dir="ltr">
+            <button @click="sendCommand('/plan')" class="btn btn-xs btn-ghost w-full md:w-auto bg-indigo-950/80 text-indigo-300 border border-indigo-800/40 gap-1 font-mono hover:bg-indigo-900 justify-center">
+              <i class="fa-solid fa-list-check text-[10px]"></i>
+              <span>/plan</span>
+            </button>
+
+            <button @click="sendCommand('/goal')" class="btn btn-xs btn-ghost w-full md:w-auto bg-amber-950/80 text-amber-300 border border-amber-800/40 gap-1 font-mono hover:bg-amber-900 justify-center">
+              <i class="fa-solid fa-bolt text-[10px]"></i>
+              <span>/goal</span>
+            </button>
+
+            <button @click="sendCommand('/browser')" class="btn btn-xs btn-ghost w-full md:w-auto bg-cyan-950/80 text-cyan-300 border border-cyan-800/40 gap-1 font-mono hover:bg-cyan-900 justify-center">
+              <i class="fa-solid fa-globe text-[10px]"></i>
+              <span>/browser</span>
+            </button>
+
+            <button @click="sendCommand('/boost')" class="btn btn-xs btn-ghost w-full md:w-auto bg-purple-950/80 text-purple-300 border border-purple-800/40 gap-1 font-mono hover:bg-purple-900 justify-center">
+              <i class="fa-solid fa-rocket text-[10px]"></i>
+              <span>/boost</span>
+            </button>
+
+            <button @click="sendCommand('/grill-me')" class="btn btn-xs btn-ghost w-full md:w-auto bg-fuchsia-950/80 text-fuchsia-300 border border-fuchsia-800/40 gap-1 font-mono hover:bg-fuchsia-900 justify-center">
+              <i class="fa-solid fa-comments text-[10px]"></i>
+              <span>/grill-me</span>
+            </button>
+
+            <button @click="sendCommand('/teamwork')" class="btn btn-xs btn-ghost w-full md:w-auto bg-teal-950/80 text-teal-300 border border-teal-800/40 gap-1 font-mono hover:bg-teal-900 justify-center">
+              <i class="fa-solid fa-users-gear text-[10px]"></i>
+              <span>/teamwork</span>
+            </button>
+
+            <button @click="sendCommand('/learn')" class="btn btn-xs btn-ghost w-full md:w-auto bg-pink-950/80 text-pink-300 border border-pink-800/40 gap-1 font-mono hover:bg-pink-900 justify-center">
+              <i class="fa-solid fa-brain text-[10px]"></i>
+              <span>/learn</span>
+            </button>
+
+            <button @click="sendCommand('/schedule')" class="btn btn-xs btn-ghost w-full md:w-auto bg-blue-950/80 text-blue-300 border border-blue-800/40 gap-1 font-mono hover:bg-blue-900 justify-center">
+              <i class="fa-solid fa-clock text-[10px]"></i>
+              <span>/schedule</span>
+            </button>
+          </div>
+
+          <!-- Row 4: Custom Actions & Add Button (Fluid Responsive Wrap) -->
           <div class="flex flex-wrap items-center gap-1.5 pt-0.5" dir="ltr">
             <template x-for="(btn, idx) in customButtons" :key="idx">
               <div class="join border border-slate-700/60 rounded-btn">
