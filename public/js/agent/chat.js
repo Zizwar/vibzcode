@@ -9,9 +9,13 @@ Vibz.agentChat = {
   chatTimerInterval: null,
   chatConversationId: null,
   chatContinue: true,
-  selectedModel: (typeof localStorage !== 'undefined' && localStorage.getItem('vibz_agent_model')) || 'gemini-3.8-flash-medium',
-  selectedEffort: (typeof localStorage !== 'undefined' && localStorage.getItem('vibz_agent_effort')) || 'medium',
+  selectedModel: (typeof localStorage !== 'undefined' && localStorage.getItem('vibz_agent_model_v2')) || 'gemini-4-hydrogen-low',
+  selectedEffort: (typeof localStorage !== 'undefined' && localStorage.getItem('vibz_agent_effort_v2')) || 'low',
   availableModels: [
+    { id: 'gemini-4-hydrogen-low', name: 'Gemini 4 Hydrogen (Low)', defaultEffort: 'low' },
+    { id: 'gemini-4-hydrogen-medium', name: 'Gemini 4 Hydrogen (Medium)', defaultEffort: 'medium' },
+    { id: 'gemini-4-hydrogen-high', name: 'Gemini 4 Hydrogen (High)', defaultEffort: 'high' },
+    { id: 'gemini-4-hydrogen-xhigh', name: 'Gemini 4 Hydrogen (XHigh)', defaultEffort: 'xhigh' },
     { id: 'gemini-3.8-flash-medium', name: 'Gemini 3.8 Flash (Medium)', defaultEffort: 'medium' },
     { id: 'gemini-3.8-flash-high', name: 'Gemini 3.8 Flash (High)', defaultEffort: 'high' },
     { id: 'gemini-3.8-flash-low', name: 'Gemini 3.8 Flash (Low)', defaultEffort: 'low' },
@@ -20,10 +24,11 @@ Vibz.agentChat = {
     { id: 'gpt-oss-120b-medium', name: 'GPT-OSS 120B (Medium)', defaultEffort: 'medium' }
   ],
   availableEfforts: [
-    { id: 'low', name: 'Low (منخفض)' },
-    { id: 'medium', name: 'Medium (متوسط)' },
-    { id: 'high', name: 'High (عالي)' },
-    { id: 'max', name: 'Max (أقصى)' }
+    { id: 'low', name: 'Low (منخفض)', nameEn: 'Low' },
+    { id: 'medium', name: 'Medium (متوسط)', nameEn: 'Medium' },
+    { id: 'high', name: 'High (عالي)', nameEn: 'High' },
+    { id: 'xhigh', name: 'XHigh (فائق)', nameEn: 'XHigh' },
+    { id: 'max', name: 'Max (أقصى)', nameEn: 'Max' }
   ],
   activePollTimer: null,
   activeStep: null,
@@ -34,16 +39,25 @@ Vibz.agentChat = {
   _localFileInteractionsInitialized: false,
 
   onModelChange() {
-    if (typeof localStorage !== 'undefined') localStorage.setItem('vibz_agent_model', this.selectedModel);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('vibz_agent_model_v2', this.selectedModel);
+      localStorage.setItem('vibz_agent_model', this.selectedModel);
+    }
     const m = (this.availableModels || []).find(x => x.id === this.selectedModel);
     if (m && m.defaultEffort) {
       this.selectedEffort = m.defaultEffort;
-      if (typeof localStorage !== 'undefined') localStorage.setItem('vibz_agent_effort', this.selectedEffort);
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('vibz_agent_effort_v2', this.selectedEffort);
+        localStorage.setItem('vibz_agent_effort', this.selectedEffort);
+      }
     }
   },
 
   onEffortChange() {
-    if (typeof localStorage !== 'undefined') localStorage.setItem('vibz_agent_effort', this.selectedEffort);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('vibz_agent_effort_v2', this.selectedEffort);
+      localStorage.setItem('vibz_agent_effort', this.selectedEffort);
+    }
   },
 
   insertSlashCommand(cmd) {

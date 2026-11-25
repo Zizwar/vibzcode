@@ -351,7 +351,7 @@ function buildDirectoryOnlyTree(dirPath, depth = 0, maxDepth = 3) {
 
 // Admin List Available Folders (Flat list)
 app.get('/api/admin/folders', requireAdmin, (req, res) => {
-  const candidateDirs = ['/root/wino', '/root/test', '/root/remote'];
+  const candidateDirs = ['/root/workspaces', '/root/wino', '/root/test', '/root/remote'];
   const folders = [];
 
   for (const base of candidateDirs) {
@@ -377,7 +377,7 @@ app.get('/api/admin/folders', requireAdmin, (req, res) => {
 
 // Admin List Available Folders as an Elegant Tree
 app.get('/api/admin/folders/tree', requireAdmin, (req, res) => {
-  const candidateDirs = ['/root/wino', '/root/test', '/root/remote'];
+  const candidateDirs = ['/root/workspaces', '/root/wino', '/root/test', '/root/remote'];
   const tree = [];
 
   for (const base of candidateDirs) {
@@ -596,7 +596,7 @@ app.post('/api/session/verify', (req, res) => {
         id: 'admin_root',
         name: 'جلسة المدير الرئيسية',
         assignee: 'Administrator',
-        targetDir: '/root/wino/ferme',
+        targetDir: '/root/workspaces',
         engine: 'agy',
         model: '',
         sandbox: true,
@@ -679,7 +679,7 @@ function buildFileTree(dirPath, rootPath = dirPath, depth = 0, maxDepth = 6) {
 app.get('/api/session/workspace/tree', (req, res) => {
   const token = getAuthToken(req);
   const session = (token === ADMIN_SECRET)
-    ? (sessions.find(s => s.id === req.query.sessionId) || { targetDir: req.query.dir || '/root/wino/ferme' })
+    ? (sessions.find(s => s.id === req.query.sessionId) || { targetDir: req.query.dir || '/root/workspaces' })
     : getSessionByToken(token);
 
   if (!session) return res.status(401).json({ success: false, error: 'غير مصرح' });
@@ -759,7 +759,7 @@ function resolveWorkspaceFilePath(targetDir, rawPath, session = {}, token = '') 
 app.get('/api/session/workspace/file', (req, res) => {
   const token = getAuthToken(req);
   const session = (token === ADMIN_SECRET)
-    ? (sessions.find(s => s.id === req.query.sessionId) || { targetDir: req.query.dir || '/root/wino/ferme' })
+    ? (sessions.find(s => s.id === req.query.sessionId) || { targetDir: req.query.dir || '/root/workspaces' })
     : getSessionByToken(token);
 
   if (!session) return res.status(401).json({ success: false, error: 'غير مصرح' });
@@ -920,7 +920,7 @@ app.get('/api/files/download', handleFileDownload);
 app.all('/api/session/workspace/zip', (req, res) => {
   const token = getAuthToken(req);
   const session = (token === ADMIN_SECRET)
-    ? (sessions.find(s => s.id === (req.query.sessionId || req.body?.sessionId)) || { targetDir: req.query.dir || req.body?.dir || '/root/wino/ferme' })
+    ? (sessions.find(s => s.id === (req.query.sessionId || req.body?.sessionId)) || { targetDir: req.query.dir || req.body?.dir || '/root/workspaces' })
     : getSessionByToken(token);
 
   if (!session) return res.status(401).send('Unauthorized');
@@ -989,7 +989,7 @@ app.all('/api/session/workspace/zip', (req, res) => {
 app.post('/api/session/workspace/upload', upload.array('files', 100), (req, res) => {
   const token = getAuthToken(req);
   const session = (token === ADMIN_SECRET)
-    ? (sessions.find(s => s.id === req.body.sessionId) || { targetDir: req.body.targetDir || '/root/wino/ferme' })
+    ? (sessions.find(s => s.id === req.body.sessionId) || { targetDir: req.body.targetDir || '/root/workspaces' })
     : getSessionByToken(token);
 
   if (!session) {
@@ -1114,7 +1114,7 @@ function downloadFileFromUrl(urlStr, destPath, maxRedirects = 5) {
 app.post('/api/session/workspace/fetch-url', async (req, res) => {
   const token = getAuthToken(req);
   const session = (token === ADMIN_SECRET)
-    ? (sessions.find(s => s.id === req.body.sessionId) || { targetDir: req.body.targetDir || '/root/wino/ferme' })
+    ? (sessions.find(s => s.id === req.body.sessionId) || { targetDir: req.body.targetDir || '/root/workspaces' })
     : getSessionByToken(token);
 
   if (!session) return res.status(401).json({ success: false, error: 'غير مصرح' });
@@ -1273,8 +1273,9 @@ ${contextTurns}
   const startTime = Date.now();
 
   // 3. Register job in persistent jobs manager
-  const chosenModel = model || session.model || '';
-  const chosenEffort = effort || session.effort || '';
+  const isAgy = (session.engine || 'agy').toLowerCase() === 'agy';
+  const chosenModel = model || session.model || (isAgy ? 'gemini-4-hydrogen-low' : '');
+  const chosenEffort = effort || session.effort || (isAgy ? 'low' : '');
   const job = await jobsManager.createJob({
     sessionId: session.id,
     engine: session.engine || 'agy',
@@ -1496,7 +1497,7 @@ app.post('/api/session/chat', async (req, res) => {
 
   if (token === ADMIN_SECRET) {
     isAdmin = true;
-    const targetDir = req.body.targetDir || '/root/wino/ferme';
+    const targetDir = req.body.targetDir || '/root/workspaces';
     session = {
       id: req.body.sessionId || 'admin_exec',
       token: ADMIN_SECRET,
@@ -2163,12 +2164,12 @@ server.on('upgrade', (request, socket, head) => {
     const url = new URL(request.url, `http://${request.headers.host || 'localhost'}`);
     const token = url.searchParams.get('token');
 
-    let targetDir = '/root/wino/ferme';
+    let targetDir = '/root/workspaces';
     let sessionName = 'admin';
     let engine = 'agy';
 
     if (token === ADMIN_SECRET) {
-      targetDir = url.searchParams.get('dir') || '/root/wino/ferme';
+      targetDir = url.searchParams.get('dir') || '/root/workspaces';
       sessionName = 'admin_' + crypto.randomBytes(4).toString('hex');
       engine = url.searchParams.get('engine') || 'agy';
     } else {
@@ -2195,7 +2196,7 @@ server.on('upgrade', (request, socket, head) => {
 });
 
 wss.on('connection', (ws) => {
-  const targetDir = ws.targetDir || '/root/wino/ferme';
+  const targetDir = ws.targetDir || '/root/workspaces';
   const sessionName = ws.sessionName || 'agyz_term';
   const engine = ws.engine || 'agy';
 

@@ -7,7 +7,7 @@ Vibz.adminCreateModal = {
   newSession: {
     name: '',
     assignee: '',
-    targetDir: '/root/wino/ferme',
+    targetDir: '/root/workspaces',
     customTargetDir: '',
     engine: 'agy',
     model: '',
@@ -31,7 +31,7 @@ Vibz.adminCreateModal = {
     this.newSession = {
       name: '',
       assignee: '',
-      targetDir: '/root/wino/ferme',
+      targetDir: '/root/workspaces',
       customTargetDir: '',
       engine: 'agy',
       model: '',

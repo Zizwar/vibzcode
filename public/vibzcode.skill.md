@@ -14,7 +14,7 @@ description: Autonomous coding and orchestration skill for VibzCode multi-engine
 **VibzCode** is a sovereign multi-engine AI workspace and orchestration control plane. It enables developers and autonomous AI agents to collaborate inside isolated sandboxes with support for:
 - **Multiple AI Engines:** Google Antigravity (`agy`), Claude Code (`claude`), OpenAI Codex (`codex`), Mistral Vibe (`vibe`), OpenCode (`opencode`), and Vibz Master Agent.
 - **Remote Model Context Protocol (MCP):** Full official `@modelcontextprotocol/sdk` implementation over HTTP/SSE.
-- **Model & Reasoning Control:** Dynamic model switching (`gemini-3.8-flash-high`, `gemini-3.8-flash-medium`, `gemini-3.8-flash-low`, `claude-sonnet-4-6`, `claude-opus-4-6-thinking`, `gpt-oss-120b-medium`) with configurable thinking effort (`low`, `medium`, `high`, `max`).
+- **Model & Reasoning Control:** Dynamic model switching (`gemini-4-hydrogen-low`, `gemini-4-hydrogen-medium`, `gemini-4-hydrogen-high`, `gemini-4-hydrogen-xhigh`, `gemini-3.8-flash-medium`, `gemini-3.8-flash-high`, `gemini-3.8-flash-low`, `claude-sonnet-4-6`, `claude-opus-4-6-thinking`, `gpt-oss-120b-medium`) with configurable thinking effort (`low`, `medium`, `high`, `xhigh`, `max`).
 - **Slash Commands:** Native support for expanded subagents including web browsing (`/browser`), strategic planning (`/plan`), deep reasoning (`/boost`), architectural interview (`/grill-me`), and swarm execution (`/teamwork`).
 - **Accurate Token Usage Tracking:** Live breakdown of input, output, thinking, and cache tokens.
 
@@ -86,17 +86,22 @@ For supervisor agents with full control over all sessions:
 ### 4.1. Supported AI Models (النماذج المتاحة)
 | Model Identifier | Display Name | Thinking Reasoning | Best For |
 |---|---|---|---|
-| `gemini-3.8-flash-medium` | Gemini 3.8 Flash (Medium) | Medium (Default) | General programming, fast iterations, balanced speed & quality |
-| `gemini-3.8-flash-high` | Gemini 3.8 Flash (High) | High | Complex refactoring, architecture design, bug investigation |
-| `gemini-3.8-flash-low` | Gemini 3.8 Flash (Low) | Low | Fast scripts, formatting, trivial queries, lowest latency |
+| `gemini-4-hydrogen-low` | Gemini 4 Hydrogen (Low) | Low (Default) | Default fast & intelligent coding, general programming, lowest latency |
+| `gemini-4-hydrogen-medium` | Gemini 4 Hydrogen (Medium) | Medium | Balanced speed & deeper reasoning |
+| `gemini-4-hydrogen-high` | Gemini 4 Hydrogen (High) | High | Complex refactoring, architecture design, bug investigation |
+| `gemini-4-hydrogen-xhigh` | Gemini 4 Hydrogen (XHigh) | XHigh | Extra-deep architectural analysis and hardest problems |
+| `gemini-3.8-flash-medium` | Gemini 3.8 Flash (Medium) | Medium | Legacy balanced fast iterations |
+| `gemini-3.8-flash-high` | Gemini 3.8 Flash (High) | High | Legacy deep thinking |
+| `gemini-3.8-flash-low` | Gemini 3.8 Flash (Low) | Low | Legacy fast scripts & trivial queries |
 | `claude-sonnet-4-6` | Claude Sonnet 4.6 (Thinking) | High | Sophisticated algorithmic logic, prose writing, code review |
 | `claude-opus-4-6-thinking` | Claude Opus 4.6 (Thinking) | High | Maximum reasoning depth, deep architectural analysis |
 | `gpt-oss-120b-medium` | GPT-OSS 120B (Medium) | Medium | Open-weights 120B model benchmark |
 
 ### 4.2. Thinking Effort Levels (مستويات التفكير)
-- `low`: Minimal reasoning latency, fast response.
-- `medium`: Default balanced reasoning depth.
+- `low` *(Default)*: Minimal reasoning latency, fast response.
+- `medium`: Balanced reasoning depth.
 - `high`: Deep exploration of edge cases and logic verification.
+- `xhigh`: Extra-high reasoning effort for complex architecture.
 - `max`: Maximum reasoning effort for hardest algorithmic tasks.
 
 ### 4.3. Automatic Session Persistence (التخزين التلقائي للنموذج)
@@ -143,7 +148,7 @@ VibzCode natively expands Antigravity slash commands. To trigger an expanded sub
 Sends a task or coding instruction to the workspace AI agent.
 - **Parameters:**
   - `prompt` *(string, required)*: The instruction or code task. Can start with `/browser`, `/plan`, `/boost`, etc.
-  - `model` *(string, optional)*: Model identifier (e.g. `gemini-3.8-flash-high`). If omitted, retains current session model.
+  - `model` *(string, optional)*: Model identifier (e.g. `gemini-4-hydrogen-low`, `gemini-4-hydrogen-high`). If omitted, retains current session model.
   - `effort` *(enum: low|medium|high|max, optional)*: Thinking effort level. If omitted, retains current session effort.
   - `continue_conversation` *(boolean, optional, default: true)*: Maintain conversational memory context.
   - `async_mode` *(boolean, optional, default: false)*: When `true`, returns `job_id` immediately and executes in background.
@@ -194,8 +199,8 @@ When assigned a task via VibzCode:
 1. **Check Environment & Configuration:**
    - Call `get_session_status` or `get_available_models` to verify working directory, active model, and thinking effort.
 2. **Select Appropriate Model & Effort:**
-   - For routine file updates: default `gemini-3.8-flash-medium` is recommended.
-   - For complex architectural refactoring: pass `model: "gemini-3.8-flash-high"` and `effort: "high"`.
+   - For routine file updates: default `gemini-4-hydrogen-low` (`low` effort) is recommended.
+   - For complex architectural refactoring: pass `model: "gemini-4-hydrogen-high"` and `effort: "high"` (or `"xhigh"`).
    - Once passed, the model remains set for the rest of your session automatically.
 3. **Execute Web Research if Needed:**
    - Prepend `/browser ` to search the web for current documentation or inspect live endpoints.
