@@ -38,14 +38,41 @@ Vibz.agentChat = {
   _markedInitialized: false,
   _localFileInteractionsInitialized: false,
 
+  isEffortEncodedInSelectedModel() {
+    return /-(low|medium|high|xhigh|max)$/i.test(this.selectedModel || '');
+  },
+
+  async loadAvailableModels() {
+    try {
+      const res = await fetch('/api/models');
+      const data = await res.json();
+      if (res.ok && data.success && Array.isArray(data.models) && data.models.length > 0) {
+        this.availableModels = data.models.map(m => ({
+          id: m.id,
+          name: m.name,
+          defaultEffort: m.effort || 'low',
+          effortEncodedInId: !!m.effortEncodedInId,
+          isDefault: !!m.isDefault
+        }));
+        const hasSaved = typeof localStorage !== 'undefined' && localStorage.getItem('vibz_agent_model_v2');
+        if (!hasSaved && data.defaultModel && data.defaultModel.id) {
+          this.selectedModel = data.defaultModel.id;
+          this.selectedEffort = data.defaultModel.effort || 'low';
+        }
+      }
+    } catch (e) {}
+  },
+
   onModelChange() {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem('vibz_agent_model_v2', this.selectedModel);
       localStorage.setItem('vibz_agent_model', this.selectedModel);
     }
+    const suffixMatch = (this.selectedModel || '').match(/-(low|medium|high|xhigh|max)$/i);
     const m = (this.availableModels || []).find(x => x.id === this.selectedModel);
-    if (m && m.defaultEffort) {
-      this.selectedEffort = m.defaultEffort;
+    const nextEffort = suffixMatch ? suffixMatch[1].toLowerCase() : (m && (m.defaultEffort || m.effort));
+    if (nextEffort) {
+      this.selectedEffort = nextEffort;
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem('vibz_agent_effort_v2', this.selectedEffort);
         localStorage.setItem('vibz_agent_effort', this.selectedEffort);

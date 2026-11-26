@@ -81,7 +81,13 @@ For supervisor agents with full control over all sessions:
 
 ---
 
-## 4. Model Selection & Automatic Session Memory (اختيار النماذج والذاكرة التلقائية)
+## 4. Model Selection, Live Registry & Automatic Session Memory (اختيار النماذج والمخزن الموحد)
+
+> [!IMPORTANT]
+> **Live Single Source of Truth for Models:**
+> Before creating a session (`session_create`) or overriding `model`, **always fetch the live model list** instead of guessing model names:
+> - **Via MCP:** Call the `get_available_models` tool to retrieve the exact `availableModels`, `defaultModel`, and `availableEfforts`.
+> - **Via HTTP API:** `GET https://<BASE_URL>/api/models` (returns JSON with `models`, `defaultModel`, and `efforts`).
 
 ### 4.1. Supported AI Models (النماذج المتاحة)
 | Model Identifier | Display Name | Thinking Reasoning | Best For |
@@ -103,6 +109,9 @@ For supervisor agents with full control over all sessions:
 - `high`: Deep exploration of edge cases and logic verification.
 - `xhigh`: Extra-high reasoning effort for complex architecture.
 - `max`: Maximum reasoning effort for hardest algorithmic tasks.
+
+> [!TIP]
+> **Effort Embedded in Model IDs:** Models ending in `-low`, `-medium`, `-high`, or `-xhigh` (such as `gemini-4-hydrogen-low`, `gemini-4-hydrogen-medium`, `gemini-4-hydrogen-high`) already specify their reasoning effort inside the model ID. When using these models, you do **not** need to pass `effort` separately (VibzCode automatically aligns effort and prevents CLI conflicts).
 
 ### 4.3. Automatic Session Persistence (التخزين التلقائي للنموذج)
 > [!NOTE]

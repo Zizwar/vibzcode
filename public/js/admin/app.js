@@ -37,6 +37,9 @@ Vibz.createAdminApp = function() {
       if (typeof this.initMasterBar === 'function') {
         this.initMasterBar();
       }
+      if (typeof this.fetchRegistryModels === 'function') {
+        this.fetchRegistryModels();
+      }
 
       const updateTitle = () => {
         document.title = 'VibzCode - ' + (this.lang === 'ar' ? 'لوحة تحكم وتنسيق وكلاء الذكاء الاصطناعي' : 'AI Agents Orchestration & Control Plane');
@@ -88,7 +91,8 @@ Vibz.createAdminApp = function() {
     Vibz.adminKeysModal,
     Vibz.adminMcpModals,
     Vibz.adminJev,
-    Vibz.adminMasterBar
+    Vibz.adminMasterBar,
+    Vibz.adminModels
   ];
 
   for (const mod of modules) {

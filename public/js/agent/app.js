@@ -32,6 +32,7 @@ Vibz.createAgentApp = function() {
       this.applyTheme();
       if (typeof this.initMarkedParser === 'function') this.initMarkedParser();
       if (typeof this.setupLocalFileInteractions === 'function') this.setupLocalFileInteractions();
+      if (typeof this.loadAvailableModels === 'function') this.loadAvailableModels();
 
       const updateTitle = () => {
         const prefix = (this.session && this.session.name) ? this.session.name + ' - ' : '';

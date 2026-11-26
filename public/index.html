@@ -57,6 +57,7 @@
   <script src="/js/admin/mcp-modals.js"></script>
   <script src="/js/admin/jev.js"></script>
   <script src="/js/admin/master-bar.js"></script>
+  <script src="/js/admin/models.js"></script>
   <script src="/js/admin/app.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.5/dist/cdn.min.js"></script>
 </head>
@@ -273,6 +274,21 @@
               </div>
               <span class="badge badge-xs bg-amber-950 text-amber-300 border-amber-600/50 text-[9px] py-1 px-1.5" x-text="t('skillBadge')">Skill.md</span>
             </a>
+
+            <!-- Item: AI Models Registry Manager -->
+            <button @click="openModelsModal()"
+                    class="w-full flex items-center justify-between p-3 rounded-xl bg-cyan-950/30 hover:bg-cyan-900/50 border border-cyan-600/30 hover:border-cyan-500/50 transition-all text-right group">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0">
+                  <i class="fa-solid fa-cubes text-xs"></i>
+                </div>
+                <div>
+                  <div class="font-bold text-cyan-200 group-hover:text-white" x-text="currentLang === 'ar' ? 'إدارة النماذج والموديلات' : 'AI Models Registry'"></div>
+                  <div class="text-[10px] text-cyan-300/70 font-mono truncate max-w-[170px]" x-text="(currentLang === 'ar' ? 'الافتراضي: ' : 'Default: ') + (defaultRegistryModel?.id || 'gemini-4-hydrogen-low')"></div>
+                </div>
+              </div>
+              <span class="badge badge-xs bg-cyan-950 text-cyan-300 border-cyan-600/50 text-[9px] py-1 px-1.5" x-text="registryModels.length || 10"></span>
+            </button>
 
             <!-- Item 1: System Keys & .env -->
             <button @click="showSideDrawer = false; keysModalOpen = true;"
@@ -1271,9 +1287,19 @@
                 <span x-text="t('model')"></span>
               </span>
             </label>
-            <input type="text" x-model="newSession.model"
-                   :placeholder="newSession.engine === 'codex' ? 'gpt-5.6-luna' : (newSession.engine === 'claude' ? 'claude-sonnet-4-6' : (newSession.engine === 'opencode' ? 'opencode/big-pickle' : 'gemini-4-hydrogen-low'))"
-                   class="input input-sm input-bordered bg-slate-900 border-slate-700 text-slate-100 placeholder-slate-500 font-mono text-xs">
+            <template x-if="newSession.engine === 'agy'">
+              <select x-model="newSession.model" class="select select-sm select-bordered bg-slate-900 border-slate-700 text-slate-100 font-mono text-xs">
+                <option value="" x-text="(currentLang === 'ar' ? 'الافتراضي: ' : 'Default: ') + (defaultRegistryModel?.id || 'gemini-4-hydrogen-low')"></option>
+                <template x-for="m in registryModels.filter(x => !x.engine || x.engine === 'agy')" :key="m.id">
+                  <option :value="m.id" x-text="m.name + ' (' + m.id + ')'"></option>
+                </template>
+              </select>
+            </template>
+            <template x-if="newSession.engine !== 'agy'">
+              <input type="text" x-model="newSession.model"
+                     :placeholder="newSession.engine === 'codex' ? 'gpt-5.6-luna' : (newSession.engine === 'claude' ? 'claude-sonnet-4-6' : (newSession.engine === 'opencode' ? 'opencode/big-pickle' : 'Default'))"
+                     class="input input-sm input-bordered bg-slate-900 border-slate-700 text-slate-100 placeholder-slate-500 font-mono text-xs">
+            </template>
           </div>
         </div>
 
@@ -1529,9 +1555,19 @@
                   <span x-text="t('model')"></span>
                 </span>
               </label>
-              <input type="text" x-model="editingSession.model"
-                     :placeholder="editingSession.engine === 'codex' ? 'gpt-5.6-luna' : (editingSession.engine === 'claude' ? 'claude-sonnet-4-6' : (editingSession.engine === 'opencode' ? 'opencode/big-pickle' : 'gemini-4-hydrogen-low'))"
-                     class="input input-sm input-bordered bg-slate-900 border-slate-700 text-slate-100 placeholder-slate-500 font-mono text-xs">
+              <template x-if="!editingSession.engine || editingSession.engine === 'agy'">
+                <select x-model="editingSession.model" class="select select-sm select-bordered bg-slate-900 border-slate-700 text-slate-100 font-mono text-xs">
+                  <option value="" x-text="(currentLang === 'ar' ? 'الافتراضي: ' : 'Default: ') + (defaultRegistryModel?.id || 'gemini-4-hydrogen-low')"></option>
+                  <template x-for="m in registryModels.filter(x => !x.engine || x.engine === 'agy')" :key="m.id">
+                    <option :value="m.id" x-text="m.name + ' (' + m.id + ')'"></option>
+                  </template>
+                </select>
+              </template>
+              <template x-if="editingSession.engine && editingSession.engine !== 'agy'">
+                <input type="text" x-model="editingSession.model"
+                       :placeholder="editingSession.engine === 'codex' ? 'gpt-5.6-luna' : (editingSession.engine === 'claude' ? 'claude-sonnet-4-6' : (editingSession.engine === 'opencode' ? 'opencode/big-pickle' : 'Default'))"
+                       class="input input-sm input-bordered bg-slate-900 border-slate-700 text-slate-100 placeholder-slate-500 font-mono text-xs">
+              </template>
             </div>
           </div>
 
@@ -2415,6 +2451,114 @@ JEV_AI_KEY=your_jev_key_optional</div>
 
     </div>
   </div>
+
+  <!-- MODAL: AI Models Registry Manager -->
+  <dialog class="modal" :class="{ 'modal-open': showModelsModal }">
+    <div class="modal-box bg-slate-900 border border-slate-800 text-slate-100 max-w-2xl max-h-[90vh] flex flex-col p-0 overflow-hidden shadow-2xl">
+      
+      <!-- Modal Header -->
+      <div class="bg-slate-950/90 border-b border-slate-800 px-5 py-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+            <i class="fa-solid fa-cubes text-base"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm sm:text-base text-white flex items-center gap-2">
+              <span x-text="currentLang === 'ar' ? 'مخزن وإدارة نماذج الذكاء الاصطناعي' : 'AI Models Registry Manager'"></span>
+              <span class="badge badge-xs bg-cyan-950 text-cyan-300 border-cyan-500/40 font-mono" x-text="registryModels.length"></span>
+            </h3>
+            <p class="text-[11px] text-slate-400" x-text="currentLang === 'ar' ? 'المصدر الموحد للموديلات في الدردشة والـ MCP وإنشاء الجلسات' : 'Single source of truth for Chat UI, MCP, and Session Creation'"></p>
+          </div>
+        </div>
+        <button @click="syncModelsFromCli()" :disabled="syncingModels"
+                class="btn btn-xs bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-300 gap-1.5">
+          <i class="fa-solid fa-rotate text-[10px]" :class="{ 'fa-spin': syncingModels }"></i>
+          <span x-text="currentLang === 'ar' ? 'مزامنة من agy' : 'Sync AGY'"></span>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="flex-1 overflow-y-auto p-5 space-y-4">
+        
+        <!-- Models List -->
+        <div class="space-y-2">
+          <template x-for="m in registryModels" :key="m.id">
+            <div class="flex items-center justify-between gap-3 p-3 rounded-xl border transition-all"
+                 :class="m.isDefault ? 'bg-emerald-950/30 border-emerald-500/40' : 'bg-slate-950/70 border-slate-800 hover:border-slate-700'">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-xs text-white" x-text="m.name"></span>
+                  <span x-show="m.isDefault" class="badge badge-xs bg-emerald-600 text-white border-none font-bold text-[9px]" x-text="currentLang === 'ar' ? 'افتراضي' : 'DEFAULT'"></span>
+                  <span class="badge badge-xs bg-slate-800 text-slate-300 border-slate-700 font-mono text-[9px]" x-text="m.effort"></span>
+                </div>
+                <div class="text-[11px] font-mono text-cyan-400 mt-0.5 truncate" x-text="m.id"></div>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button x-show="!m.isDefault" @click="setDefaultRegistryModel(m.id)"
+                        class="btn btn-xs btn-ghost border border-emerald-500/30 text-emerald-400 hover:bg-emerald-950/60 gap-1 text-[10px]"
+                        :title="currentLang === 'ar' ? 'تعيين كافتراضي' : 'Set as Default'">
+                  <i class="fa-regular fa-star text-[10px]"></i>
+                  <span class="hidden sm:inline" x-text="currentLang === 'ar' ? 'تعيين افتراضي' : 'Set Default'"></span>
+                </button>
+                <button x-show="m.isDefault" disabled
+                        class="btn btn-xs btn-ghost text-emerald-400 opacity-80 cursor-default gap-1 text-[10px]">
+                  <i class="fa-solid fa-star text-[10px]"></i>
+                </button>
+                <button @click="deleteRegistryModel(m.id)"
+                        class="btn btn-xs btn-ghost text-rose-400 hover:bg-rose-950/60 px-2"
+                        :title="t('delete')">
+                  <i class="fa-solid fa-trash text-[10px]"></i>
+                </button>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <!-- Add New Model Form -->
+        <form @submit.prevent="addRegistryModel()" class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-3">
+          <div class="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-plus-circle"></i>
+            <span x-text="currentLang === 'ar' ? 'إضافة موديل جديد يدوياً' : 'Add New Model'"></span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input type="text" x-model="newModelForm.id" required
+                   :placeholder="currentLang === 'ar' ? 'معرف الموديل (مثال: gemini-4-hydrogen-low)' : 'Model ID (e.g. gemini-4-hydrogen-low)'"
+                   class="input input-xs input-bordered bg-slate-900 border-slate-700 text-slate-100 font-mono" dir="ltr">
+            <input type="text" x-model="newModelForm.name"
+                   :placeholder="currentLang === 'ar' ? 'الاسم الظاهر (اختياري)' : 'Display Name (optional)'"
+                   class="input input-xs input-bordered bg-slate-900 border-slate-700 text-slate-100">
+            <div class="flex items-center gap-1.5">
+              <select x-model="newModelForm.effort" class="select select-xs select-bordered bg-slate-900 border-slate-700 text-slate-100 flex-1 font-mono">
+                <option value="low">low</option>
+                <option value="medium">medium</option>
+                <option value="high">high</option>
+                <option value="xhigh">xhigh</option>
+                <option value="max">max</option>
+              </select>
+              <button type="submit" class="btn btn-xs btn-primary bg-cyan-600 hover:bg-cyan-500 border-none text-white px-3">
+                <i class="fa-solid fa-plus text-[10px]"></i>
+                <span x-text="currentLang === 'ar' ? 'إضافة' : 'Add'"></span>
+              </button>
+            </div>
+          </div>
+          <div class="text-[10px] text-slate-500 font-mono flex items-center justify-between flex-wrap gap-1 pt-1">
+            <span>API: <code class="text-cyan-400">GET /api/models</code></span>
+            <span>MCP: <code class="text-purple-400">get_available_models</code></span>
+          </div>
+        </form>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="bg-slate-950 border-t border-slate-800 px-5 py-3 flex justify-end">
+        <button @click="showModelsModal = false" class="btn btn-sm btn-ghost text-slate-400 text-xs" x-text="t('close')"></button>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop bg-black/60 backdrop-blur-sm">
+      <button @click="showModelsModal = false" x-text="t('close')"></button>
+    </form>
+  </dialog>
 
 </body>
 </html>

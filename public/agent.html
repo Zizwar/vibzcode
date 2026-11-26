@@ -358,8 +358,8 @@
             </select>
           </div>
 
-          <!-- Thinking Effort Selector -->
-          <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-950/80 border border-slate-800 text-[11px] tooltip tooltip-bottom" :data-tip="t('thinkingEffortTip')">
+          <!-- Thinking Effort Selector (shown only for models whose effort is not encoded in the model ID) -->
+          <div x-show="!isEffortEncodedInSelectedModel()" class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-950/80 border border-slate-800 text-[11px] tooltip tooltip-bottom" :data-tip="t('thinkingEffortTip')">
             <i class="fa-solid fa-brain text-amber-400 text-xs"></i>
             <span class="text-slate-400 text-[10px] hidden sm:inline" x-text="t('thinking') + ':'"></span>
             <select x-model="selectedEffort" @change="onEffortChange()" class="bg-transparent text-amber-300 font-semibold text-[11px] font-mono focus:outline-none cursor-pointer border-none py-0 pr-4 pl-0">

@@ -11,6 +11,7 @@ const { execFile } = require('child_process');
 const pty = require('node-pty');
 const { setupRemoteMcp } = require('./lib/remoteMcp');
 const { executeEngineTask } = require('./lib/engines');
+const modelsRegistry = require('./lib/modelsRegistry');
 const { defaultClient: memoryz } = require('./lib/memoryzClient');
 const { defaultJobsManager: jobsManager } = require('./lib/jobsManager');
 const {
@@ -391,6 +392,63 @@ app.get('/api/admin/folders/tree', requireAdmin, (req, res) => {
 });
 
 // Admin List Sessions
+// ==================== AI MODELS REGISTRY (Single Source of Truth) ====================
+app.get('/api/models', (req, res) => {
+  const engine = req.query.engine || null;
+  const models = modelsRegistry.getModels(engine);
+  const defaultModel = modelsRegistry.getDefaultModel(engine || 'agy');
+  return res.json({
+    success: true,
+    models,
+    defaultModel,
+    efforts: modelsRegistry.AVAILABLE_EFFORTS
+  });
+});
+
+app.post('/api/admin/models', requireAdmin, (req, res) => {
+  try {
+    const { id, name, engine, effort, description, isDefault } = req.body || {};
+    const models = modelsRegistry.addModel({ id, name, engine, effort, description, isDefault });
+    return res.json({ success: true, models, defaultModel: modelsRegistry.getDefaultModel() });
+  } catch (err) {
+    return res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/admin/models/default', requireAdmin, (req, res) => {
+  try {
+    const { id } = req.body || {};
+    const models = modelsRegistry.setDefaultModel(id);
+    return res.json({ success: true, models, defaultModel: modelsRegistry.getDefaultModel() });
+  } catch (err) {
+    return res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/admin/models/sync', requireAdmin, async (req, res) => {
+  try {
+    const result = await modelsRegistry.syncFromAgyCli();
+    return res.json({
+      success: true,
+      models: result.models,
+      defaultModel: modelsRegistry.getDefaultModel(),
+      addedCount: result.addedCount,
+      discoveredCount: result.discoveredCount
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.delete('/api/admin/models/:id', requireAdmin, (req, res) => {
+  try {
+    const models = modelsRegistry.removeModel(req.params.id);
+    return res.json({ success: true, models, defaultModel: modelsRegistry.getDefaultModel() });
+  } catch (err) {
+    return res.status(400).json({ success: false, error: err.message });
+  }
+});
+
 app.get('/api/admin/sessions', requireAdmin, (req, res) => {
   return res.json({ success: true, sessions });
 });
@@ -1274,8 +1332,10 @@ ${contextTurns}
 
   // 3. Register job in persistent jobs manager
   const isAgy = (session.engine || 'agy').toLowerCase() === 'agy';
-  const chosenModel = model || session.model || (isAgy ? 'gemini-4-hydrogen-low' : '');
-  const chosenEffort = effort || session.effort || (isAgy ? 'low' : '');
+  const defaultAgyModel = modelsRegistry.getDefaultModel('agy');
+  const chosenModel = model || session.model || (isAgy ? defaultAgyModel.id : '');
+  const inferredEffort = modelsRegistry.inferEffortFromId(chosenModel);
+  const chosenEffort = inferredEffort || effort || session.effort || (isAgy ? (defaultAgyModel.effort || 'low') : '');
   const job = await jobsManager.createJob({
     sessionId: session.id,
     engine: session.engine || 'agy',
