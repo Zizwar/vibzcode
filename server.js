@@ -12,6 +12,7 @@ const pty = require('node-pty');
 const { setupRemoteMcp } = require('./lib/remoteMcp');
 const { executeEngineTask } = require('./lib/engines');
 const modelsRegistry = require('./lib/modelsRegistry');
+const scheduler = require('./lib/scheduler');
 const { defaultClient: memoryz } = require('./lib/memoryzClient');
 const { defaultJobsManager: jobsManager } = require('./lib/jobsManager');
 const {
@@ -214,6 +215,109 @@ masterAgent.bindServerContext({
   getAdminSecret: () => ADMIN_SECRET,
   getSessionByToken: (t) => getSessionByToken(t),
   publicBaseUrl: () => process.env.PUBLIC_URL || 'https://vibz.10rg.com'
+});
+
+// Start Native Orchestrator Scheduler (cron & sub-minute recurring dispatches)
+scheduler.start({
+  isJobRunningFn: (jobId) => {
+    const j = jobsManager.getJob(jobId);
+    return !!(j && j.status === 'running');
+  },
+  dispatchFn: async (sched) => {
+    let targetSession = sched.session_id
+      ? sessions.find(s => s.id === sched.session_id || s.name === sched.session_id)
+      : null;
+
+    const defaultM = modelsRegistry.getDefaultModel(sched.engine || targetSession?.engine || 'agy');
+    const resolvedEngine = sched.engine || targetSession?.engine || 'agy';
+    const resolvedModel = sched.model || targetSession?.model || defaultM.id;
+    const inferredEffort = modelsRegistry.inferEffortFromId(resolvedModel);
+    const resolvedEffort = modelsRegistry.isClaudeModel(resolvedModel)
+      ? ''
+      : (inferredEffort || sched.effort || targetSession?.effort || defaultM.effort || 'low');
+
+    const effectiveSession = targetSession
+      ? {
+          ...targetSession,
+          engine: resolvedEngine,
+          model: resolvedModel,
+          effort: resolvedEffort,
+          systemPrompt: sched.system_prompt || targetSession.systemPrompt || ''
+        }
+      : {
+          id: `sched_${sched.id}`,
+          name: sched.name,
+          engine: resolvedEngine,
+          model: resolvedModel,
+          effort: resolvedEffort,
+          targetDir: path.resolve(sched.target_dir || '/root/workspaces'),
+          sandbox: false,
+          autoApprove: true,
+          continueSession: false,
+          systemPrompt: sched.system_prompt || ''
+        };
+
+    const job = await jobsManager.createJob({
+      sessionId: effectiveSession.id,
+      engine: effectiveSession.engine,
+      model: resolvedModel,
+      effort: resolvedEffort,
+      targetDir: effectiveSession.targetDir,
+      prompt: sched.prompt,
+      memoryRefs: sched.memory_refs || [],
+      callbacks: sched.callbacks || []
+    });
+
+    // Build prompt with MemoryZ refs if provided
+    let finalPrompt = sched.prompt;
+    if (Array.isArray(sched.memory_refs) && sched.memory_refs.length > 0) {
+      try {
+        const memXml = await memoryz.resolveMemoryAttachments(sched.memory_refs);
+        if (memXml) finalPrompt = `${memXml}${finalPrompt}`;
+      } catch (e) {}
+    }
+
+    // Fire asynchronously without blocking the scheduler tick loop
+    executeEngineTask(effectiveSession, finalPrompt, {
+      conversationId: null,
+      continueSession: false,
+      model: resolvedModel,
+      effort: resolvedEffort,
+      systemPrompt: effectiveSession.systemPrompt,
+      onSpawn: (child) => {
+        jobsManager.registerProcess(job.jobId, child);
+      }
+    }).then(async (res) => {
+      if (res && res.isError) {
+        await jobsManager.failJob(job.jobId, res.responseText || 'Scheduled task failed', {
+          duration: res.duration,
+          usage: res.usage,
+          model: res.model || resolvedModel
+        });
+      } else {
+        await jobsManager.completeJob(job.jobId, res?.responseText || '', {
+          conversationId: res?.conversationId,
+          duration: res?.duration,
+          usage: res?.usage,
+          model: res?.model || resolvedModel
+        });
+        if (sched.record_to_memoryz && res?.responseText) {
+          try {
+            await memoryz.storeMemory({
+              content: `[Scheduled Run: ${sched.name} (${sched.id})]\nPrompt: ${sched.prompt}\nResult:\n${String(res.responseText).slice(0, 1500)}`,
+              type: 'note',
+              namespace: effectiveSession.namespace || 'default',
+              tags: ['scheduler', sched.id]
+            });
+          } catch (e) {}
+        }
+      }
+    }).catch(async (err) => {
+      await jobsManager.failJob(job.jobId, err.message || 'Scheduled task crashed');
+    });
+
+    return job;
+  }
 });
 
 // ==================== AUTH & ADMIN APIS ====================
@@ -446,6 +550,39 @@ app.delete('/api/admin/models/:id', requireAdmin, (req, res) => {
     return res.json({ success: true, models, defaultModel: modelsRegistry.getDefaultModel() });
   } catch (err) {
     return res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// ==================== NATIVE ORCHESTRATOR SCHEDULER APIS ====================
+app.get('/api/admin/schedules', requireAdmin, (req, res) => {
+  return res.json({ success: true, schedules: scheduler.listSchedules() });
+});
+
+app.post('/api/admin/schedules', requireAdmin, (req, res) => {
+  try {
+    const sched = scheduler.createSchedule(req.body || {});
+    return res.json({ success: true, schedule: sched });
+  } catch (err) {
+    return res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/admin/schedules/:id/toggle', requireAdmin, (req, res) => {
+  try {
+    const enabled = req.body && req.body.enabled !== undefined ? req.body.enabled : null;
+    const sched = scheduler.toggleSchedule(req.params.id, enabled);
+    return res.json({ success: true, schedule: sched });
+  } catch (err) {
+    return res.status(404).json({ success: false, error: err.message });
+  }
+});
+
+app.delete('/api/admin/schedules/:id', requireAdmin, (req, res) => {
+  try {
+    const removed = scheduler.deleteSchedule(req.params.id);
+    return res.json({ success: true, removed });
+  } catch (err) {
+    return res.status(404).json({ success: false, error: err.message });
   }
 });
 
