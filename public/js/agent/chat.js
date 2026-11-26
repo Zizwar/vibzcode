@@ -42,6 +42,14 @@ Vibz.agentChat = {
     return /-(low|medium|high|xhigh|max)$/i.test(this.selectedModel || '');
   },
 
+  shouldShowEffortSelector() {
+    const m = (this.selectedModel || '').trim();
+    if (!m) return true;
+    if (this.isEffortEncodedInSelectedModel()) return false;
+    if (/^claude-/i.test(m)) return false;
+    return true;
+  },
+
   async loadAvailableModels() {
     try {
       const res = await fetch('/api/models');
