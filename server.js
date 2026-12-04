@@ -616,7 +616,7 @@ app.post('/api/admin/sessions', requireAdmin, (req, res) => {
     namespace: (req.body.namespace || 'default').trim(),
     token: 'vibz_' + crypto.randomBytes(16).toString('hex'),
     targetDir: path.resolve(targetDir),
-    engine: ['master', 'agy', 'opencode', 'codex', 'vibe', 'claude'].includes(req.body.engine) ? req.body.engine : 'agy',
+    engine: ['master', 'agy', 'opencode', 'codex', 'vibe', 'claude', 'dsh'].includes(req.body.engine) ? req.body.engine : 'dsh',
     model: (req.body.model || '').trim(),
     sandbox: sandbox !== false,
     autoApprove: autoApprove !== false,
@@ -660,6 +660,7 @@ app.get('/api/admin/engines', requireAdmin, (req, res) => {
     engines: [
       { id: 'master', name: '👑 الوكيل العام السيادي (Master Orchestrator - Gemini Flash)', desc: 'وكيل عام ذكي يفهم السياق ويتذكر عبر MemoryZ ويتحكم بجميع الوكلاء والجلسات تلقائياً' },
       { id: 'agy', name: 'Google Antigravity CLI (agy)', desc: 'المحرك الرسمي لـ Antigravity مع دعم الساندبوكس وعزل المجلدات' },
+      { id: 'dsh', name: 'DeepSeek Harness (dsh)', desc: 'محرك DeepSeek Harness بموديل DeepSeek V4.1 Flash عبر OpenRouter، وهو المحرك الافتراضي للجلسات الجديدة' },
       { id: 'opencode', name: 'OpenCode CLI (opencode)', desc: 'محرك OpenCode مفتوح المصدر متعدد النماذج مع دعم Auto-Approve' },
       { id: 'codex', name: 'OpenAI Codex CLI (codex)', desc: 'محرك OpenAI Codex المتطور للبرمجة مع دعم الفحص والتنفيذ' },
       { id: 'vibe', name: 'Mistral Vibe CLI (vibe)', desc: 'محرك Mistral AI Vibe للوكلاء التوليديين مع دعم كامل للمشاريع' },
